@@ -24,3 +24,231 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+.tiptap {
+  outline: none;
+}
+
+.tiptap p.is-editor-empty:first-child::before {
+  color: #adb5bd;
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+.tiptap img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  margin: 1rem 0;
+}
+
+.tiptap blockquote {
+  border-left: 4px solid #d1d5db;
+  padding-left: 1rem;
+  margin: 1rem 0;
+  font-style: italic;
+}
+
+.dark .tiptap blockquote {
+  border-left-color: #4b5563;
+}
+
+.tiptap code {
+  background-color: #f3f4f6;
+  color: #1f2937;
+  padding: 0.2rem 0.4rem;
+  border-radius: 0.25rem;
+  font-size: 0.875em;
+}
+
+.dark .tiptap code {
+  background-color: #374151;
+  color: #f3f4f6;
+}
+
+.tiptap pre {
+  background-color: #1f2937;
+  color: #f3f4f6;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+.tiptap pre code {
+  background-color: transparent;
+  color: inherit;
+  padding: 0;
+}
+
+.tiptap ul,
+.tiptap ol {
+  padding-left: 2rem;
+  margin: 1rem 0;
+}
+
+.tiptap ul {
+  list-style-type: disc;
+}
+
+.tiptap ol {
+  list-style-type: decimal;
+}
+
+.tiptap hr {
+  border: none;
+  border-top: 2px solid #e5e7eb;
+  margin: 2rem 0;
+}
+
+.dark .tiptap hr {
+  border-top-color: #374151;
+}
+
+.tiptap h1 {
+  font-size: 2.25rem;
+  font-weight: bold;
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+}
+
+.tiptap h2 {
+  font-size: 1.875rem;
+  font-weight: bold;
+  margin-top: 1.75rem;
+  margin-bottom: 0.875rem;
+}
+
+.tiptap h3 {
+  font-size: 1.5rem;
+  font-weight: bold;
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.tiptap h4 {
+  font-size: 1.25rem;
+  font-weight: bold;
+  margin-top: 1.25rem;
+  margin-bottom: 0.625rem;
+}
+
+.tiptap::selection,
+.tiptap *::selection,
+.tiptap ::selection {
+  background-color: rgba(59, 130, 246, 0.35);
+}
+
+.dark .tiptap::selection,
+.dark .tiptap *::selection,
+.dark .tiptap ::selection {
+  background-color: rgba(96, 165, 250, 0.45);
+}
+
+.tiptap:focus-within::selection,
+.tiptap:focus-within *::selection {
+  background-color: rgba(59, 130, 246, 0.35);
+}
+
+.dark .tiptap:focus-within::selection,
+.dark .tiptap:focus-within *::selection {
+  background-color: rgba(96, 165, 250, 0.45);
+}
+
+.tiptap:focus {
+  outline: none;
+}
+
+.tiptap strong,
+.tiptap b {
+  font-weight: 700;
+  color: inherit;
+}
+
+.tiptap em,
+.tiptap i {
+  font-style: italic;
+}
+
+.tiptap u {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.tiptap s,
+.tiptap strike {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.tiptap a {
+  color: #2563eb;
+  text-decoration: underline;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.dark .tiptap a {
+  color: #60a5fa;
+}
+
+.tiptap a:hover {
+  color: #1d4ed8;
+}
+
+.dark .tiptap a:hover {
+  color: #93c5fd;
+}
+
+.tiptap ul li,
+.tiptap ol li {
+  margin: 0.25rem 0;
+  padding-left: 0.5rem;
+}
+
+.tiptap blockquote {
+  position: relative;
+  color: #4b5563;
+  font-style: italic;
+}
+
+.dark .tiptap blockquote {
+  color: #9ca3af;
+}
+
+.tiptap pre {
+  font-family: 'Courier New', Courier, monospace;
+  line-height: 1.5;
+}
+
+.tiptap hr {
+  height: 2px;
+  background: linear-gradient(to right, transparent, #e5e7eb 20%, #e5e7eb 80%, transparent);
+}
+
+.dark .tiptap hr {
+  background: linear-gradient(to right, transparent, #374151 20%, #374151 80%, transparent);
+}
+
+.tiptap h1:focus,
+.tiptap h2:focus,
+.tiptap h3:focus,
+.tiptap h4:focus {
+  outline: none;
+}
+
+.tiptap p {
+  margin: 0.75rem 0;
+  line-height: 1.75;
+}
+
+.tiptap p:first-child {
+  margin-top: 0;
+}
+
+.tiptap p:last-child {
+  margin-bottom: 0;
+}
