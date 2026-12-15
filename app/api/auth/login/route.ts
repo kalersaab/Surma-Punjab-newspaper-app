@@ -1,8 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/db';
+import { verifyPassword } from '@/lib/password';
+import {
+  issueAccessToken,
+  issueRefreshToken,
+  setAuthCookies,
+  type AuthUser,
+} from '@/lib/auth';
+import { EMAIL_REGEX, normalizeEmail } from '@/lib/auth-validation';
 
 interface LoginRequest {
-  email: string;
-  password: string;
+  email?: string;
+  password?: string;
 }
 
 interface LoginResponse {
@@ -18,110 +27,76 @@ interface LoginResponse {
   message?: string;
 }
 
-const ADMIN_CREDENTIALS = {
-  email: 'admin@newspaper.com',
-  password: 'admin123',
-  user: {
-    id: '1',
-    email: 'admin@newspaper.com',
-    name: 'Admin User',
-    role: 'admin',
-  },
-};
-
 export async function POST(request: NextRequest) {
   try {
-    const body: LoginRequest = await request.json();
-    const { email, password } = body;
+    const body = (await request.json().catch(() => null)) as LoginRequest | null;
+    const email = typeof body?.email === 'string' ? normalizeEmail(body.email) : '';
+    const password = typeof body?.password === 'string' ? body.password : '';
 
     if (!email || !password) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: 'Email and password are required',
-        } as LoginResponse,
+      return NextResponse.json<LoginResponse>(
+        { success: false, message: 'Email and password are required' },
         { status: 400 }
       );
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: 'Invalid email format',
-        } as LoginResponse,
+    if (!EMAIL_REGEX.test(email)) {
+      return NextResponse.json<LoginResponse>(
+        { success: false, message: 'Invalid email format' },
         { status: 400 }
       );
     }
 
-    if (
-      email.toLowerCase() === ADMIN_CREDENTIALS.email.toLowerCase() &&
-      password === ADMIN_CREDENTIALS.password
-    ) {
-      const accessToken = generateToken(ADMIN_CREDENTIALS.user, '15m');
-      const refreshToken = generateToken(ADMIN_CREDENTIALS.user, '7d');
+    const user = await prisma.user.findUnique({
+      where: { email },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        passwordHash: true,
+      },
+    });
 
-      const response = NextResponse.json(
-        {
-          success: true,
-          accessToken,
-          refreshToken,
-          user: ADMIN_CREDENTIALS.user,
-        } as LoginResponse,
-        { status: 200 }
+    if (!user || !verifyPassword(password, user.passwordHash)) {
+      return NextResponse.json<LoginResponse>(
+        { success: false, message: 'Invalid email or password' },
+        { status: 401 }
       );
-
-      response.cookies.set('accessToken', accessToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
-        maxAge: 60 * 15, // 15 minutes
-        path: '/',
-      });
-
-      response.cookies.set('refreshToken', refreshToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
-        maxAge: 60 * 60 * 24 * 7, // 7 days
-        path: '/',
-      });
-
-      return response;
     }
 
-    return NextResponse.json(
+    const authUser: AuthUser = {
+      userId: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+    };
+
+    const accessToken = issueAccessToken(authUser);
+    const refreshToken = issueRefreshToken(authUser);
+
+    const response = NextResponse.json<LoginResponse>(
       {
-        success: false,
-        message: 'Invalid email or password',
-      } as LoginResponse,
-      { status: 401 }
+        success: true,
+        accessToken,
+        refreshToken,
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+        },
+      },
+      { status: 200 }
     );
+
+    setAuthCookies(response, accessToken, refreshToken);
+    return response;
   } catch (error) {
     console.error('Login error:', error);
-    return NextResponse.json(
-      {
-        success: false,
-        message: 'An internal server error occurred',
-      } as LoginResponse,
+    return NextResponse.json<LoginResponse>(
+      { success: false, message: 'An internal server error occurred' },
       { status: 500 }
     );
   }
-}
-
-function generateToken(
-  user: { id: string; email: string; role: string },
-  expiresIn: string
-): string {
-
-  const payload = {
-    userId: user.id,
-    email: user.email,
-    role: user.role,
-    iat: Date.now(),
-    exp: expiresIn,
-  };
-  
-  return Buffer.from(JSON.stringify(payload)).toString('base64');
 }

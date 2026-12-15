@@ -6,6 +6,7 @@ const hostUrl = "/api";
 
 const AUTH_ENDPOINTS = [
   "/auth/login",
+  "/auth/register",
   "/auth/email-verify",
   "/onboard/user/user-mail-verification",
 ];
