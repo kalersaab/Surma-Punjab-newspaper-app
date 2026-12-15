@@ -1,41 +1,77 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { authService } from '@/services/auth';
+import { articleService } from '@/services/articles';
+import { ApiError } from '@/utils/apiutils';
 import RichTextEditor from '@/components/RichTextEditor';
 import { Button } from '@/components/ui/button';
 import { ArticleData } from '@/interfaces';
 
-export default function EditorPage() {
+const emptyArticle = (): ArticleData => ({
+  title: '',
+  subtitle: '',
+  category: 'general',
+  tags: '',
+  author: '',
+  content: '',
+  coverImage: '',
+  publishDate: new Date().toISOString().split('T')[0],
+  status: 'draft',
+});
+
+function EditorPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const articleId = searchParams.get('id');
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const [error, setError] = useState('');
 
-  const [article, setArticle] = useState<ArticleData>({
-    title: '',
-    subtitle: '',
-    category: 'general',
-    tags: '',
-    author: '',
-    content: '',
-    coverImage: '',
-    publishDate: '',
-    status: 'draft',
-  });
+  const [article, setArticle] = useState<ArticleData>(emptyArticle);
 
   useEffect(() => {
     if (!authService.isAuthenticated()) {
       router.push('/admin/login');
-    } else {
-      setIsLoading(false);
-      setArticle((prev) => ({
-        ...prev,
-        publishDate: new Date().toISOString().split('T')[0],
-      }));
+      return;
     }
-  }, [router]);
+
+    const load = async () => {
+      try {
+        if (articleId) {
+          const response = await articleService.get(articleId);
+          if (response.article) {
+            const loaded = response.article;
+            setArticle({
+              id: loaded.id,
+              slug: loaded.slug,
+              title: loaded.title,
+              subtitle: loaded.subtitle,
+              category: loaded.category,
+              tags: loaded.tags.join(', '),
+              author: loaded.author,
+              content: loaded.content,
+              coverImage: loaded.coverImage,
+              publishDate: loaded.publishDate,
+              status: loaded.status,
+            });
+          }
+        } else {
+          setArticle(emptyArticle());
+        }
+      } catch (err) {
+        const message =
+          err instanceof ApiError ? err.message : 'Failed to load article';
+        setError(message);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    void load();
+  }, [router, articleId]);
 
   const handleChange = (field: keyof ArticleData, value: string) => {
     setArticle((prev) => ({ ...prev, [field]: value }));
@@ -43,18 +79,44 @@ export default function EditorPage() {
 
   const handleSave = async (status: 'draft' | 'published') => {
     setIsSaving(true);
+    setError('');
     try {
-      const articleToSave = { ...article, status };
-      
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      
-      console.log('Saving article:', articleToSave);
-      
-      alert(`Article ${status === 'draft' ? 'saved as draft' : 'published'} successfully!`);
-      
-    } catch (error) {
-      console.error('Error saving article:', error);
-      alert('Failed to save article. Please try again.');
+      const payload = {
+        title: article.title,
+        subtitle: article.subtitle,
+        category: article.category,
+        tags: article.tags,
+        author: article.author,
+        content: article.content,
+        coverImage: article.coverImage,
+        publishDate: article.publishDate,
+        status,
+      };
+
+      const response = article.id
+        ? await articleService.update(article.id, payload)
+        : await articleService.create(payload);
+
+      if (!response.article) {
+        throw new Error(response.message || 'Failed to save article');
+      }
+
+      setArticle((prev) => ({
+        ...prev,
+        id: response.article!.id,
+        slug: response.article!.slug,
+        status: response.article!.status,
+        tags: response.article!.tags.join(', '),
+      }));
+
+      if (!article.id) {
+        router.replace(`/admin/editor?id=${response.article.id}`);
+      }
+    } catch (err) {
+      console.error('Error saving article:', err);
+      const message =
+        err instanceof ApiError ? err.message : 'Failed to save article. Please try again.';
+      setError(message);
     } finally {
       setIsSaving(false);
     }
@@ -86,7 +148,7 @@ export default function EditorPage() {
                 ← Back
               </button>
               <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">
-                Article Editor
+                {article.id ? 'Edit Article' : 'Article Editor'}
               </h1>
             </div>
             <div className="flex gap-2">
@@ -312,5 +374,19 @@ export default function EditorPage() {
         )}
       </main>
     </div>
+  );
+}
+
+export default function EditorPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center text-zinc-500">
+          Loading editor...
+        </div>
+      }
+    >
+      <EditorPageContent />
+    </Suspense>
   );
 }

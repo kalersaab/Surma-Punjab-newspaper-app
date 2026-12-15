@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { authService } from '@/services/auth';
-import Image from 'next/image';
 import { LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -15,9 +14,10 @@ export default function AdminDashboard() {
     // Check authentication on mount
     if (!authService.isAuthenticated()) {
       router.push('/admin/login');
-    } else {
-      setIsLoading(false);
+      return;
     }
+    const id = window.setTimeout(() => setIsLoading(false), 0);
+    return () => window.clearTimeout(id);
   }, [router]);
 
   const handleLogout = () => {

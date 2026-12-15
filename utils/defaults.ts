@@ -3,6 +3,7 @@ export const defaults = {
     GET: { method: 'GET' },
     POST: { method: 'POST' },
     PUT: { method: 'PUT' },
+    PATCH: { method: 'PATCH' },
     DELETE: { method: 'DELETE' },
   },
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { authService } from '@/services/auth';
 import { Button } from '@/components/ui/button';
@@ -38,11 +39,12 @@ export default function AdminLogin() {
       } else {
         setError(response.message || 'Login failed. Please try again.');
       }
-    } catch (err: any) {
-      if (err.status === 401) {
+    } catch (err: unknown) {
+      const apiErr = err as { status?: number; message?: string } | null;
+      if (apiErr?.status === 401) {
         setError('Invalid email or password');
-      } else if (err.message) {
-        setError(err.message);
+      } else if (apiErr?.message) {
+        setError(apiErr.message);
       } else {
         setError('An error occurred. Please try again.');
       }
@@ -157,7 +159,16 @@ export default function AdminLogin() {
           </form>
 
           {/* Footer */}
-          <div className="mt-6 text-center">
+          <div className="mt-6 text-center space-y-2">
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              Don&apos;t have an account?{' '}
+              <Link
+                href="/admin/signup"
+                className="font-medium text-zinc-900 dark:text-zinc-50 hover:text-zinc-700 dark:hover:text-zinc-300 transition-colors"
+              >
+                Sign up
+              </Link>
+            </p>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
               Need help?{' '}
               <a
