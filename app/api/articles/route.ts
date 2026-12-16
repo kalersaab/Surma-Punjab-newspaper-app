@@ -8,8 +8,6 @@ import {
   type ArticleStatus,
 } from '@/lib/articles-store';
 
-export const dynamic = 'force-dynamic';
-
 export async function GET(request: NextRequest) {
   try {
     const user = getAuthUser(request);

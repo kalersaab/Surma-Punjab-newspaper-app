@@ -1,5 +1,5 @@
-import { mkdir, readFile, writeFile } from 'fs/promises';
-import path from 'path';
+import type { Article as PrismaArticle, Prisma } from '@prisma/client';
+import { prisma } from '@/lib/db';
 
 export const ARTICLE_CATEGORIES = [
   'general',
@@ -50,20 +50,6 @@ export interface ArticleListQuery {
   search?: string;
 }
 
-const DATA_DIR = path.join(process.cwd(), 'data');
-const DATA_FILE = path.join(DATA_DIR, 'articles.json');
-
-let writeQueue: Promise<unknown> = Promise.resolve();
-
-function withLock<T>(fn: () => Promise<T>): Promise<T> {
-  const run = writeQueue.then(fn, fn);
-  writeQueue = run.then(
-    () => undefined,
-    () => undefined
-  );
-  return run;
-}
-
 function slugify(value: string): string {
   const slug = value
     .toLowerCase()
@@ -74,16 +60,6 @@ function slugify(value: string): string {
     .slice(0, 80);
 
   return slug || 'article';
-}
-
-function uniqueSlug(base: string, articles: Article[], ignoreId?: string): string {
-  let candidate = base;
-  let n = 2;
-  while (articles.some((article) => article.slug === candidate && article.id !== ignoreId)) {
-    candidate = `${base}-${n}`;
-    n += 1;
-  }
-  return candidate;
 }
 
 function normalizeTags(tags: string | string[] | undefined): string[] {
@@ -113,6 +89,51 @@ function isStatus(value: unknown): value is ArticleStatus {
 
 function stripHtml(html: string): string {
   return html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+}
+
+function parsePublishDate(value: string | undefined, fallback?: Date): Date {
+  if (!value) return fallback ?? new Date();
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return fallback ?? new Date();
+  return parsed;
+}
+
+function serializeArticle(article: PrismaArticle): Article {
+  return {
+    id: article.id,
+    slug: article.slug,
+    title: article.title,
+    subtitle: article.subtitle,
+    category: article.category as ArticleCategory,
+    tags: article.tags,
+    author: article.author,
+    content: article.content,
+    coverImage: article.coverImage,
+    publishDate: article.publishDate.toISOString().slice(0, 10),
+    status: article.status as ArticleStatus,
+    createdAt: article.createdAt.toISOString(),
+    updatedAt: article.updatedAt.toISOString(),
+  };
+}
+
+async function uniqueSlug(base: string, ignoreId?: string): Promise<string> {
+  let candidate = base;
+  let n = 2;
+
+  while (
+    await prisma.article.findFirst({
+      where: {
+        slug: candidate,
+        ...(ignoreId ? { NOT: { id: ignoreId } } : {}),
+      },
+      select: { id: true },
+    })
+  ) {
+    candidate = `${base}-${n}`;
+    n += 1;
+  }
+
+  return candidate;
 }
 
 export function validateArticleInput(
@@ -190,7 +211,11 @@ export function validateArticleInput(
     if (typeof input.publishDate !== 'string') {
       return { data: {}, error: 'Publish date must be a string' };
     }
-    data.publishDate = input.publishDate.trim();
+    const trimmed = input.publishDate.trim();
+    if (trimmed && Number.isNaN(new Date(trimmed).getTime())) {
+      return { data: {}, error: 'Publish date must be a valid date' };
+    }
+    data.publishDate = trimmed;
   }
 
   if (input.status !== undefined) {
@@ -201,7 +226,7 @@ export function validateArticleInput(
   }
 
   const nextStatus = data.status ?? (partial ? undefined : 'draft');
-  if (nextStatus === 'published') {
+  if (!partial && nextStatus === 'published') {
     const author = data.author ?? '';
     const content = data.content ?? '';
     if (!author) {
@@ -215,153 +240,122 @@ export function validateArticleInput(
   return { data };
 }
 
-async function ensureStore(): Promise<Article[]> {
-  await mkdir(DATA_DIR, { recursive: true });
+export async function listArticles(query: ArticleListQuery = {}): Promise<Article[]> {
+  const where: Prisma.ArticleWhereInput = {};
 
-  try {
-    const raw = await readFile(DATA_FILE, 'utf8');
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed as Article[];
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (code === 'ENOENT') {
-      await writeFile(DATA_FILE, '[]', 'utf8');
-      return [];
-    }
-    throw error;
+  if (query.status) where.status = query.status;
+  if (query.category) where.category = query.category;
+
+  const articles = await prisma.article.findMany({
+    where,
+    orderBy: { updatedAt: 'desc' },
+  });
+
+  let result = articles;
+
+  if (query.search) {
+    const term = query.search.toLowerCase();
+    result = result.filter((article) => {
+      return (
+        article.title.toLowerCase().includes(term) ||
+        article.subtitle.toLowerCase().includes(term) ||
+        article.author.toLowerCase().includes(term) ||
+        article.tags.some((tag) => tag.toLowerCase().includes(term))
+      );
+    });
   }
+
+  return result.map(serializeArticle);
 }
 
-async function persist(articles: Article[]): Promise<void> {
-  await mkdir(DATA_DIR, { recursive: true });
-  await writeFile(DATA_FILE, JSON.stringify(articles, null, 2), 'utf8');
-}
-
-function toArticle(input: ArticleInput, existing: Article[] = [], current?: Article): Article {
-  const now = new Date().toISOString();
-  const title = input.title;
-  const slug = uniqueSlug(slugify(title), existing, current?.id);
-  const publishDate =
-    input.publishDate ||
-    current?.publishDate ||
-    now.slice(0, 10);
-
-  return {
-    id: current?.id ?? crypto.randomUUID(),
-    slug,
-    title,
-    subtitle: input.subtitle ?? current?.subtitle ?? '',
-    category: (input.category as ArticleCategory) ?? current?.category ?? 'general',
-    tags: normalizeTags(input.tags ?? current?.tags),
-    author: input.author ?? current?.author ?? '',
-    content: input.content ?? current?.content ?? '',
-    coverImage: input.coverImage ?? current?.coverImage ?? '',
-    publishDate,
-    status: input.status ?? current?.status ?? 'draft',
-    createdAt: current?.createdAt ?? now,
-    updatedAt: now,
-  };
-}
-
-export function listArticles(query: ArticleListQuery = {}): Promise<Article[]> {
-  return withLock(async () => {
-    let articles = await ensureStore();
-
-    if (query.status) {
-      articles = articles.filter((article) => article.status === query.status);
-    }
-    if (query.category) {
-      articles = articles.filter((article) => article.category === query.category);
-    }
-    if (query.search) {
-      const term = query.search.toLowerCase();
-      articles = articles.filter((article) => {
-        return (
-          article.title.toLowerCase().includes(term) ||
-          article.subtitle.toLowerCase().includes(term) ||
-          article.author.toLowerCase().includes(term) ||
-          article.tags.some((tag) => tag.toLowerCase().includes(term))
-        );
-      });
-    }
-
-    return articles.sort(
-      (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-    );
+export async function getArticleById(id: string): Promise<Article | null> {
+  const article = await prisma.article.findFirst({
+    where: { OR: [{ id }, { slug: id }] },
   });
+
+  return article ? serializeArticle(article) : null;
 }
 
-export function getArticleById(id: string): Promise<Article | null> {
-  return withLock(async () => {
-    const articles = await ensureStore();
-    return articles.find((article) => article.id === id || article.slug === id) ?? null;
+export async function createArticle(input: ArticleInput): Promise<Article> {
+  const slug = await uniqueSlug(slugify(input.title));
+
+  const article = await prisma.article.create({
+    data: {
+      slug,
+      title: input.title,
+      subtitle: input.subtitle ?? '',
+      category: input.category,
+      tags: normalizeTags(input.tags),
+      author: input.author,
+      content: input.content,
+      coverImage: input.coverImage ?? '',
+      publishDate: parsePublishDate(input.publishDate),
+      status: input.status ?? 'draft',
+    },
   });
+
+  return serializeArticle(article);
 }
 
-export function createArticle(input: ArticleInput): Promise<Article> {
-  return withLock(async () => {
-    const articles = await ensureStore();
-    const article = toArticle(input, articles);
-    articles.push(article);
-    await persist(articles);
-    return article;
-  });
-}
-
-export function updateArticle(
+export async function updateArticle(
   id: string,
   input: Partial<ArticleInput>
 ): Promise<Article | null> {
-  return withLock(async () => {
-    const articles = await ensureStore();
-    const index = articles.findIndex(
-      (article) => article.id === id || article.slug === id
-    );
-    if (index === -1) return null;
+  const current = await prisma.article.findFirst({
+    where: { OR: [{ id }, { slug: id }] },
+  });
+  if (!current) return null;
 
-    const current = articles[index];
-    const merged: ArticleInput = {
-      title: input.title ?? current.title,
+  const title = input.title ?? current.title;
+  const slug = await uniqueSlug(slugify(title), current.id);
+
+  const article = await prisma.article.update({
+    where: { id: current.id },
+    data: {
+      slug,
+      title,
       subtitle: input.subtitle ?? current.subtitle,
       category: input.category ?? current.category,
-      tags: input.tags ?? current.tags,
+      tags: input.tags !== undefined ? normalizeTags(input.tags) : current.tags,
       author: input.author ?? current.author,
       content: input.content ?? current.content,
       coverImage: input.coverImage ?? current.coverImage,
-      publishDate: input.publishDate ?? current.publishDate,
+      publishDate:
+        input.publishDate !== undefined
+          ? parsePublishDate(input.publishDate, current.publishDate)
+          : current.publishDate,
       status: input.status ?? current.status,
-    };
-
-    const updated = toArticle(merged, articles, current);
-    articles[index] = updated;
-    await persist(articles);
-    return updated;
+    },
   });
+
+  return serializeArticle(article);
 }
 
-export function deleteArticle(id: string): Promise<boolean> {
-  return withLock(async () => {
-    const articles = await ensureStore();
-    const next = articles.filter(
-      (article) => article.id !== id && article.slug !== id
-    );
-    if (next.length === articles.length) return false;
-    await persist(next);
-    return true;
+export async function deleteArticle(id: string): Promise<boolean> {
+  const result = await prisma.article.deleteMany({
+    where: { OR: [{ id }, { slug: id }] },
   });
+
+  return result.count > 0;
 }
 
 export async function getArticleStats() {
-  const articles = await listArticles();
-  const today = new Date().toISOString().slice(0, 10);
+  const startOfToday = new Date();
+  startOfToday.setUTCHours(0, 0, 0, 0);
+  const startOfTomorrow = new Date(startOfToday);
+  startOfTomorrow.setUTCDate(startOfTomorrow.getUTCDate() + 1);
 
-  return {
-    total: articles.length,
-    drafts: articles.filter((article) => article.status === 'draft').length,
-    published: articles.filter((article) => article.status === 'published').length,
-    publishedToday: articles.filter(
-      (article) => article.status === 'published' && article.publishDate === today
-    ).length,
-  };
+  const [total, drafts, published, publishedToday] = await Promise.all([
+    prisma.article.count(),
+    prisma.article.count({ where: { status: 'draft' } }),
+    prisma.article.count({ where: { status: 'published' } }),
+    prisma.article.count({
+      where: {
+        status: 'published',
+        publishDate: { gte: startOfToday, lt: startOfTomorrow },
+      },
+    }),
+  ]);
+
+  return { total, drafts, published, publishedToday };
 }
