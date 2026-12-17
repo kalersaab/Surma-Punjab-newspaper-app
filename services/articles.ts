@@ -1,24 +1,12 @@
 import { callApi } from "@/utils/apiutils";
 import { articles } from "@/utils/endpoints/articles";
-import type { Article, ArticleFormData, ArticleStats } from "@/interfaces";
-
-export interface ArticleListResponse {
-  success: boolean;
-  articles: Article[];
-  stats?: ArticleStats;
-  message?: string;
-}
-
-export interface ArticleResponse {
-  success: boolean;
-  article?: Article;
-  message?: string;
-}
-
-export interface DeleteArticleResponse {
-  success: boolean;
-  message?: string;
-}
+import type {
+  Article,
+  ArticleFormData,
+  ArticleListResponse,
+  ArticleResponse,
+  DeleteArticleResponse,
+} from "@/interfaces";
 
 export class ArticleService {
   public list = (

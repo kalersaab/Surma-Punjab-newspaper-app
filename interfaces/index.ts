@@ -41,3 +41,71 @@ export interface ArticleStats {
   published: number;
   publishedToday: number;
 }
+
+export interface ArticleListQuery {
+  status?: Article['status'];
+  category?: string;
+  search?: string;
+  stats?: boolean;
+}
+
+export interface ArticleListResponse {
+  success: boolean;
+  articles: Article[];
+  stats?: ArticleStats;
+  message?: string;
+}
+
+export interface ArticleResponse {
+  success: boolean;
+  article?: Article;
+  message?: string;
+}
+
+export interface DeleteArticleResponse {
+  success: boolean;
+  message?: string;
+}
+
+export interface UpdateArticlePayload {
+  id: string;
+  data: ArticleFormData;
+}
+
+export interface LoginCredentials extends Record<string, unknown> {
+  email: string;
+  password: string;
+}
+
+export interface RegisterPayload extends Record<string, unknown> {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+}
+
+export interface AuthResponse {
+  success: boolean;
+  accessToken?: string;
+  refreshToken?: string;
+  user?: AuthUser;
+  message?: string;
+}
+
+export interface MeResponse {
+  success: boolean;
+  user?: AuthUser & { createdAt?: string };
+  message?: string;
+}
+
+export interface PublicationSettings {
+  siteName: string;
+  tagline: string;
+  defaultAuthor: string;
+}

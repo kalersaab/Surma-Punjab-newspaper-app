@@ -1,19 +1,12 @@
 import type { Article as PrismaArticle, Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
+import {
+  ARTICLE_CATEGORIES,
+  type ArticleCategory,
+} from '@/lib/categories';
 
-export const ARTICLE_CATEGORIES = [
-  'general',
-  'politics',
-  'business',
-  'technology',
-  'sports',
-  'entertainment',
-  'health',
-  'science',
-  'world',
-] as const;
-
-export type ArticleCategory = (typeof ARTICLE_CATEGORIES)[number];
+export { ARTICLE_CATEGORIES };
+export type { ArticleCategory };
 export type ArticleStatus = 'draft' | 'published';
 
 export interface Article {

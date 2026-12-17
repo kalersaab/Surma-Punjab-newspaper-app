@@ -3,12 +3,14 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { authService } from '@/services/auth';
+import { useSignup } from '@/hooks/user/mutation';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 
-export default function AdminSignup() {
+const AdminSignup = () => {
   const router = useRouter();
+  const signupMutation = useSignup();
+  const isLoading = signupMutation.isPending;
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -16,7 +18,6 @@ export default function AdminSignup() {
     confirmPassword: '',
   });
   const [error, setError] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,16 +36,14 @@ export default function AdminSignup() {
       return;
     }
 
-    setIsLoading(true);
     try {
-      const response = await authService.register({
+      const response = await signupMutation.mutateAsync({
         name: formData.name,
         email: formData.email,
         password: formData.password,
       });
 
       if (response.success && response.accessToken && response.refreshToken) {
-        authService.storeTokens(response.accessToken, response.refreshToken);
         router.push('/admin/dashboard');
       } else {
         setError(response.message || 'Sign up failed. Please try again.');
@@ -55,8 +54,6 @@ export default function AdminSignup() {
           ? String((err as { message?: string }).message)
           : 'An error occurred. Please try again.';
       setError(message);
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -197,4 +194,6 @@ export default function AdminSignup() {
       </div>
     </div>
   );
-}
+};
+
+export default AdminSignup;

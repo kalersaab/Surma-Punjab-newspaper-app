@@ -3,38 +3,36 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { authService } from '@/services/auth';
+import { useLogin } from '@/hooks/user/mutation';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 
-export default function AdminLogin() {
+const AdminLogin = () => {
   const router = useRouter();
+  const loginMutation = useLogin();
+  const isLoading = loginMutation.isPending;
   const [formData, setFormData] = useState({
     email: '',
     password: '',
   });
   const [error, setError] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    setIsLoading(true);
+
+    if (!formData.email || !formData.password) {
+      setError('Please fill in all fields');
+      return;
+    }
 
     try {
-      if (!formData.email || !formData.password) {
-        setError('Please fill in all fields');
-        setIsLoading(false);
-        return;
-      }
-      const response = await authService.login({
+      const response = await loginMutation.mutateAsync({
         email: formData.email,
         password: formData.password,
       });
 
       if (response.success && response.accessToken && response.refreshToken) {
-        authService.storeTokens(response.accessToken, response.refreshToken);
-
         router.push('/admin/dashboard');
       } else {
         setError(response.message || 'Login failed. Please try again.');
@@ -48,8 +46,6 @@ export default function AdminLogin() {
       } else {
         setError('An error occurred. Please try again.');
       }
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -158,7 +154,6 @@ export default function AdminLogin() {
             </Button>
           </form>
 
-          {/* Footer */}
           <div className="mt-6 text-center space-y-2">
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
               Don&apos;t have an account?{' '}
@@ -188,4 +183,6 @@ export default function AdminLogin() {
       </div>
     </div>
   );
-}
+};
+
+export default AdminLogin;

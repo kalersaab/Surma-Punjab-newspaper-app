@@ -49,11 +49,22 @@ export class ApiError<Data = unknown> extends Error {
 type UnauthorizedHandler = () => void | Promise<void>;
 
 let handleUnauthorized: UnauthorizedHandler = () => {
-  if (typeof window !== "undefined" && window.location.pathname !== "/login") {
-    // Runs outside React, so the App Router is not available here.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign("/login");
+  if (typeof window === 'undefined') return;
+  if (
+    window.location.pathname === '/admin/login' ||
+    window.location.pathname === '/admin/signup'
+  ) {
+    return;
   }
+
+  try {
+    window.localStorage.removeItem('accessToken');
+    window.localStorage.removeItem('refreshToken');
+  } catch {
+    // localStorage can throw when storage is blocked; continue with redirect.
+  }
+
+  window.location.assign('/admin/login');
 };
 
 /**

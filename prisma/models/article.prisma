@@ -1,0 +1,24 @@
+enum ArticleStatus {
+  draft
+  published
+}
+
+model Article {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  title       String
+  subtitle    String        @default("")
+  category    String        @default("general")
+  tags        String[]      @default([])
+  author      String        @default("")
+  content     String        @default("")
+  coverImage  String        @default("") @map("cover_image")
+  publishDate DateTime      @default(now()) @map("publish_date")
+  status      ArticleStatus @default(draft)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([category])
+  @@map("articles")
+}

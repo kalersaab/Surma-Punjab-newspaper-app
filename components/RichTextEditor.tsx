@@ -98,7 +98,7 @@ const ghostButtonClasses =
 const iconButtonClasses =
   'inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100';
 
-function normalizeUrl(raw: string): string | null {
+const normalizeUrl = (raw: string): string | null => {
   const value = raw.trim();
   if (!value) return null;
 
@@ -106,7 +106,7 @@ function normalizeUrl(raw: string): string | null {
   if (/^[\w-]+(\.[\w-]+)+([/?#].*)?$/i.test(value)) return `https://${value}`;
 
   return null;
-}
+};
 
 const Separator = () => (
   <div className="h-6 w-px bg-zinc-200 dark:bg-zinc-700" />
@@ -127,11 +127,11 @@ const FONT_FAMILIES = [
   { label: 'Trebuchet MS', value: '"Trebuchet MS", sans-serif' },
 ];
 
-export default function RichTextEditor({
+const RichTextEditor = ({
   content,
   onChange,
   placeholder = 'Start writing your article...',
-}: RichTextEditorProps) {
+}: RichTextEditorProps) => {
   const [initialContent] = useState(content);
 
   const [linkOpen, setLinkOpen] = useState(false);
@@ -660,4 +660,6 @@ export default function RichTextEditor({
       <EditorContent editor={editor} />
     </div>
   );
-}
+};
+
+export default RichTextEditor;
