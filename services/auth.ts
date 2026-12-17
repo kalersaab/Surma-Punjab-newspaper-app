@@ -1,37 +1,11 @@
 import { callApi } from '@/utils/apiutils';
 import { auth } from '@/utils/endpoints/auth';
-
-export interface LoginCredentials extends Record<string, unknown> {
-  email: string;
-  password: string;
-}
-
-export interface RegisterPayload extends Record<string, unknown> {
-  name: string;
-  email: string;
-  password: string;
-}
-
-export interface AuthUser {
-  id: string;
-  email: string;
-  name: string;
-  role: string;
-}
-
-export interface AuthResponse {
-  success: boolean;
-  accessToken?: string;
-  refreshToken?: string;
-  user?: AuthUser;
-  message?: string;
-}
-
-export interface MeResponse {
-  success: boolean;
-  user?: AuthUser & { createdAt?: string };
-  message?: string;
-}
+import type {
+  AuthResponse,
+  LoginCredentials,
+  MeResponse,
+  RegisterPayload,
+} from '@/interfaces';
 
 export class AuthService {
   public login = (

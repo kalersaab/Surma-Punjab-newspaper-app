@@ -11,6 +11,16 @@ import {
 export async function GET(request: NextRequest) {
   try {
     const user = getAuthUser(request);
+    const hasInvalidCredentials =
+      !user &&
+      Boolean(
+        request.headers.get('authorization') ||
+          request.cookies.get('accessToken')?.value
+      );
+    if (hasInvalidCredentials) {
+      return unauthorizedResponse('Session expired. Please sign in again.');
+    }
+
     const { searchParams } = request.nextUrl;
     const statusParam = searchParams.get('status');
     const category = searchParams.get('category') ?? undefined;
