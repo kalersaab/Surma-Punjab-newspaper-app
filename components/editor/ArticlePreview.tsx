@@ -1,6 +1,7 @@
 'use client';
 
 import type { ArticleData } from '@/interfaces';
+import Image from 'next/image';
 
 interface ArticlePreviewProps {
   article: ArticleData;
@@ -11,9 +12,12 @@ const ArticlePreview = ({ article }: ArticlePreviewProps) => {
     <div className="bg-white dark:bg-zinc-800 rounded-lg shadow p-8 max-w-4xl mx-auto">
       <article className="prose prose-lg dark:prose-invert max-w-none">
         {article.coverImage && (
-          <img
+          <Image
             src={article.coverImage}
             alt={article.title}
+            width={1200}
+            height={384}
+            unoptimized
             className="w-full h-96 object-cover rounded-lg mb-6"
             onError={(e) => {
               (e.target as HTMLImageElement).style.display = 'none';

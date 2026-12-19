@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { authService } from '@/services/auth';
@@ -204,9 +205,12 @@ const AdminDashboard = () => {
                   className="group text-left bg-white dark:bg-zinc-800 rounded-lg shadow overflow-hidden hover:shadow-lg hover:ring-2 hover:ring-orange-300 dark:hover:ring-orange-700 transition-all flex flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                 >
                   {article.coverImage ? (
-                    <img
+                    <Image
                       src={article.coverImage}
                       alt={article.title}
+                      width={800}
+                      height={450}
+                      unoptimized
                       className="h-44 w-full object-cover"
                       onError={(e) => {
                         (e.target as HTMLImageElement).style.display = 'none';
@@ -277,9 +281,12 @@ const AdminDashboard = () => {
             <>
               <div className="flex-1 overflow-y-auto">
                 {selectedArticle.coverImage && (
-                  <img
+                  <Image
                     src={selectedArticle.coverImage}
                     alt={selectedArticle.title}
+                    width={1200}
+                    height={448}
+                    unoptimized
                     className="w-full h-56 object-cover"
                     onError={(e) => {
                       (e.target as HTMLImageElement).style.display = 'none';

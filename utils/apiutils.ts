@@ -64,15 +64,9 @@ let handleUnauthorized: UnauthorizedHandler = () => {
     // localStorage can throw when storage is blocked; continue with redirect.
   }
 
-  window.location.assign('/admin/login');
+  window.location.replace('/admin/login');
 };
 
-/**
- * Override how unauthorized (401) responses are handled.
- *
- * Example with next-auth:
- *   setUnauthorizedHandler(() => signOut());
- */
 export function setUnauthorizedHandler(handler: UnauthorizedHandler) {
   handleUnauthorized = handler;
 }

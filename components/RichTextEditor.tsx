@@ -4,6 +4,7 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import Image from '@tiptap/extension-image';
+import NextImage from 'next/image';
 import TextAlign from '@tiptap/extension-text-align';
 import { TextStyle } from '@tiptap/extension-text-style';
 import FontFamily from '@tiptap/extension-font-family';
@@ -593,9 +594,12 @@ const RichTextEditor = ({
               )}
 
               {imagePreview && (
-                <img
+                <NextImage
                   src={imagePreview}
                   alt="Selected preview"
+                  width={600}
+                  height={300}
+                  unoptimized
                   className="max-h-36 w-full rounded-md border border-zinc-200 object-cover dark:border-zinc-800"
                 />
               )}

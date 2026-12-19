@@ -7,6 +7,8 @@ const globalForPrisma = globalThis as unknown as {
   pool: Pool | undefined;
 };
 
+let cachedPrisma: PrismaClient | undefined;
+
 function createPrismaClient(): PrismaClient {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
@@ -27,8 +29,28 @@ function createPrismaClient(): PrismaClient {
   return client;
 }
 
-export const prisma = globalForPrisma.prisma ?? createPrismaClient();
+function getPrismaClient(): PrismaClient {
+  if (cachedPrisma) return cachedPrisma;
 
-if (process.env.NODE_ENV !== 'production') {
-  globalForPrisma.prisma = prisma;
+  if (globalForPrisma.prisma) {
+    cachedPrisma = globalForPrisma.prisma;
+    return cachedPrisma;
+  }
+
+  const client = createPrismaClient();
+  cachedPrisma = client;
+
+  if (process.env.NODE_ENV !== 'production') {
+    globalForPrisma.prisma = client;
+  }
+
+  return client;
 }
+
+export const prisma = new Proxy({} as PrismaClient, {
+  get(_target, property) {
+    const client = getPrismaClient();
+    const value = Reflect.get(client, property, client);
+    return typeof value === 'function' ? value.bind(client) : value;
+  },
+});
