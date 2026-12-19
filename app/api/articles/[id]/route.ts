@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { connection, NextRequest, NextResponse } from 'next/server';
 import { getAuthUser, unauthorizedResponse } from '@/lib/auth';
 import {
   deleteArticle,
@@ -10,6 +10,8 @@ import {
 type ArticleRouteContext = { params: Promise<{ id: string }> };
 
 export async function GET(request: NextRequest, context: ArticleRouteContext) {
+  await connection();
+
   try {
     const { id } = await context.params;
     const article = await getArticleById(id);

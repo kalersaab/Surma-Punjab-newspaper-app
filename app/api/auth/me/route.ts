@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { connection, NextRequest, NextResponse } from 'next/server';
 import { getAuthUser, unauthorizedResponse } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 
 export async function GET(request: NextRequest) {
+  await connection();
+
   try {
     const authUser = getAuthUser(request);
     if (!authUser) return unauthorizedResponse();

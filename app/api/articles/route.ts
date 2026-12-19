@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { connection, NextRequest, NextResponse } from 'next/server';
 import { getAuthUser, unauthorizedResponse } from '@/lib/auth';
 import {
   createArticle,
@@ -9,6 +9,8 @@ import {
 } from '@/lib/articles-store';
 
 export async function GET(request: NextRequest) {
+  await connection();
+
   try {
     const user = getAuthUser(request);
     const hasInvalidCredentials =
