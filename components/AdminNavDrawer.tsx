@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import {
   Bookmark,
   LayoutDashboard,
@@ -31,13 +31,12 @@ const navItems = [
 
 const AdminNavDrawer = () => {
   const pathname = usePathname();
-  const router = useRouter();
   const [open, setOpen] = useState(false);
 
-  const handleLogout = () => {
-    authService.clearTokens();
+  const handleLogout = async () => {
     setOpen(false);
-    router.push('/admin/login');
+    await authService.logout().catch(() => undefined);
+    window.location.replace('/admin/login');
   };
 
   return (

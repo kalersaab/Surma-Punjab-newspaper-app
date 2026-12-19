@@ -12,17 +12,13 @@ export const useRequireAuth = () => {
     let cancelled = false;
 
     const verifyAuth = async () => {
-      if (!authService.isAuthenticated()) {
-        router.replace('/admin/login');
-        return;
-      }
-
       try {
         const response = await authService.me();
         if (cancelled) return;
 
         if (!response.success || !response.user) {
-          authService.clearTokens();
+          await authService.logout().catch(() => undefined);
+          if (cancelled) return;
           router.replace('/admin/login');
           return;
         }
@@ -30,7 +26,8 @@ export const useRequireAuth = () => {
         setIsReady(true);
       } catch {
         if (cancelled) return;
-        authService.clearTokens();
+        await authService.logout().catch(() => undefined);
+        if (cancelled) return;
         router.replace('/admin/login');
       }
     };

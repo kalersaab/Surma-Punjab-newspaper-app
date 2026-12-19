@@ -39,31 +39,6 @@ export class AuthService {
       uriEndPoint: auth.me.v1,
       fetchProps,
     });
-
-  public storeTokens = (accessToken: string, refreshToken: string): void => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('accessToken', accessToken);
-      localStorage.setItem('refreshToken', refreshToken);
-    }
-  };
-
-  public clearTokens = (): void => {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
-    }
-  };
-
-  public getAccessToken = (): string | null => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('accessToken');
-    }
-    return null;
-  };
-
-  public isAuthenticated = (): boolean => {
-    return this.getAccessToken() !== null;
-  };
 }
 
 export const authService = new AuthService();

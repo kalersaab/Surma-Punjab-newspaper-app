@@ -7,6 +7,7 @@ const hostUrl = "/api";
 const AUTH_ENDPOINTS = [
   "/auth/login",
   "/auth/register",
+  "/auth/me",
   "/auth/email-verify",
   "/onboard/user/user-mail-verification",
 ];
@@ -48,7 +49,7 @@ export class ApiError<Data = unknown> extends Error {
 
 type UnauthorizedHandler = () => void | Promise<void>;
 
-let handleUnauthorized: UnauthorizedHandler = () => {
+let handleUnauthorized: UnauthorizedHandler = async () => {
   if (typeof window === 'undefined') return;
   if (
     window.location.pathname === '/admin/login' ||
@@ -58,10 +59,12 @@ let handleUnauthorized: UnauthorizedHandler = () => {
   }
 
   try {
-    window.localStorage.removeItem('accessToken');
-    window.localStorage.removeItem('refreshToken');
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      credentials: 'same-origin',
+    });
   } catch {
-    // localStorage can throw when storage is blocked; continue with redirect.
+    // Best effort: proxy will clear invalid cookies on the next navigation.
   }
 
   window.location.replace('/admin/login');
@@ -72,18 +75,7 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler) {
 }
 
 const getDefaultHeaders = (): Record<string, string> => {
-  const headers: Record<string, string> = { Accept: "application/json" };
-
-  if (typeof window !== "undefined") {
-    try {
-      const token = window.localStorage.getItem("accessToken");
-      if (token) headers.Authorization = `Bearer ${token}`;
-    } catch {
-      // localStorage can throw when storage is blocked; continue without a token.
-    }
-  }
-
-  return headers;
+  return { Accept: "application/json" };
 };
 
 const makeUrl = ({
@@ -188,7 +180,13 @@ const request = async <ResponseType>({
 
   const response = await fetch(
     makeUrl({ ...uriEndPoint, pathParams, query, host }),
-    { ...fetchProps, method, headers, body: payload ?? fetchProps.body },
+    {
+      credentials: "same-origin",
+      ...fetchProps,
+      method,
+      headers,
+      body: payload ?? fetchProps.body,
+    },
   );
 
   const data = await parseResponse(response);

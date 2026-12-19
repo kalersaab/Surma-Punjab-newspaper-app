@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   await connection();
 
   try {
-    const user = getAuthUser(request);
+    const user = await getAuthUser(request);
     const hasInvalidCredentials =
       !user &&
       Boolean(
@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const user = getAuthUser(request);
+    const user = await getAuthUser(request);
     if (!user) return unauthorizedResponse();
 
     const body = await request.json().catch(() => null);

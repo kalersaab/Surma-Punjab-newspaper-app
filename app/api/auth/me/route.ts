@@ -6,7 +6,7 @@ export async function GET(request: NextRequest) {
   await connection();
 
   try {
-    const authUser = getAuthUser(request);
+    const authUser = await getAuthUser(request);
     if (!authUser) return unauthorizedResponse();
 
     const user = await prisma.user.findUnique({

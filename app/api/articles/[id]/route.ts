@@ -23,7 +23,7 @@ export async function GET(request: NextRequest, context: ArticleRouteContext) {
       );
     }
 
-    const user = getAuthUser(request);
+    const user = await getAuthUser(request);
     if (article.status === 'draft' && !user) {
       return unauthorizedResponse();
     }
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest, context: ArticleRouteContext) {
 
 export async function PUT(request: NextRequest, context: ArticleRouteContext) {
   try {
-    const user = getAuthUser(request);
+    const user = await getAuthUser(request);
     if (!user) return unauthorizedResponse();
 
     const { id } = await context.params;
@@ -70,7 +70,7 @@ export async function PUT(request: NextRequest, context: ArticleRouteContext) {
 
 export async function PATCH(request: NextRequest, context: ArticleRouteContext) {
   try {
-    const user = getAuthUser(request);
+    const user = await getAuthUser(request);
     if (!user) return unauthorizedResponse();
 
     const { id } = await context.params;
@@ -121,7 +121,7 @@ export async function PATCH(request: NextRequest, context: ArticleRouteContext) 
 
 export async function DELETE(request: NextRequest, context: ArticleRouteContext) {
   try {
-    const user = getAuthUser(request);
+    const user = await getAuthUser(request);
     if (!user) return unauthorizedResponse();
 
     const { id } = await context.params;

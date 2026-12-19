@@ -1,9 +1,12 @@
 'use client';
 
+import { useRef, useState } from 'react';
 import { ARTICLE_CATEGORIES } from '@/lib/categories';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ArticleData } from '@/interfaces';
+
+const MAX_COVER_SIZE = 5 * 1024 * 1024;
 
 interface ArticleMetadataFormProps {
   article: ArticleData;
@@ -17,6 +20,55 @@ const ArticleMetadataForm = ({
   article,
   onChange,
 }: ArticleMetadataFormProps) => {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [coverError, setCoverError] = useState<string | null>(null);
+
+  const handleCoverFile = async (file: File | undefined) => {
+    if (!file) return;
+
+    setCoverError(null);
+
+    if (!file.type.startsWith('image/')) {
+      setCoverError('Please choose an image file.');
+      return;
+    }
+
+    if (file.size > MAX_COVER_SIZE) {
+      setCoverError('Image must be smaller than 5 MB.');
+      return;
+    }
+
+    setIsUploading(true);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch('/api/uploads', {
+        method: 'POST',
+        body: formData,
+        credentials: 'same-origin',
+      });
+      const data = (await response.json().catch(() => null)) as
+        | { success?: boolean; url?: string; message?: string }
+        | null;
+
+      if (!response.ok || !data?.success || typeof data.url !== 'string') {
+        throw new Error(data?.message || 'Failed to upload image.');
+      }
+
+      onChange('coverImage', data.url);
+    } catch (error) {
+      setCoverError(
+        error instanceof Error ? error.message : 'Failed to upload image.'
+      );
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
   return (
     <div className="bg-white dark:bg-zinc-800 rounded-lg shadow p-6 space-y-6">
       <h2 className="text-xl font-semibold text-orange-600 dark:text-orange-400 mb-4">
@@ -86,16 +138,28 @@ const ArticleMetadataForm = ({
       </div>
 
       <div>
-        <Label htmlFor="article-cover-image">Cover Image URL</Label>
-        <Input
+        <Label htmlFor="article-cover-image">Cover Image</Label>
+        <input
+          ref={fileInputRef}
           id="article-cover-image"
-          type="url"
-          value={article.coverImage}
-          onChange={(e) => onChange('coverImage', e.target.value)}
-          placeholder="https://example.com/image.jpg"
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          disabled={isUploading}
+          onChange={(e) => handleCoverFile(e.target.files?.[0])}
+          className="mt-2 block w-full cursor-pointer rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-3 py-2 text-sm text-zinc-600 file:mr-3 file:rounded file:border-0 file:bg-zinc-900 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:file:bg-zinc-100 dark:file:text-zinc-900"
         />
+        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+          {isUploading
+            ? 'Uploading...'
+            : 'PNG, JPG, GIF or WebP up to 5 MB.'}
+        </p>
+        {coverError && (
+          <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+            {coverError}
+          </p>
+        )}
         {article.coverImage && (
-          <div className="mt-3">
+          <div className="mt-3 space-y-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={article.coverImage}
@@ -105,6 +169,14 @@ const ArticleMetadataForm = ({
                 (e.target as HTMLImageElement).style.display = 'none';
               }}
             />
+            <button
+              type="button"
+              onClick={() => onChange('coverImage', '')}
+              disabled={isUploading}
+              className="text-xs font-medium text-red-600 hover:underline disabled:opacity-60 dark:text-red-400"
+            >
+              Remove cover image
+            </button>
           </div>
         )}
       </div>

@@ -44,7 +44,7 @@ const AdminSignup = () => {
       });
 
       if (response.success && response.accessToken && response.refreshToken) {
-        router.push('/admin/dashboard');
+        router.replace('/admin/dashboard');
       } else {
         setError(response.message || 'Sign up failed. Please try again.');
       }

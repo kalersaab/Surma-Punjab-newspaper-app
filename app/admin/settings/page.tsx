@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { authService } from '@/services/auth';
+import { useRequireAuth } from '@/hooks/useRequireAuth';
 import AdminNavDrawer from '@/components/AdminNavDrawer';
 import { Button } from '@/components/ui/button';
 import type { PublicationSettings } from '@/interfaces';
@@ -16,16 +15,13 @@ const defaultSettings: PublicationSettings = {
 };
 
 const SettingsPage = () => {
-  const router = useRouter();
+  const isReady = useRequireAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [settings, setSettings] = useState<PublicationSettings>(defaultSettings);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    if (!authService.isAuthenticated()) {
-      router.push('/admin/login');
-      return;
-    }
+    if (!isReady) return;
 
     const id = window.setTimeout(() => {
       try {
@@ -46,7 +42,7 @@ const SettingsPage = () => {
     }, 0);
 
     return () => window.clearTimeout(id);
-  }, [router]);
+  }, [isReady]);
 
   const handleChange = (field: keyof PublicationSettings, value: string) => {
     setSaved(false);
@@ -62,7 +58,7 @@ const SettingsPage = () => {
     }
   };
 
-  if (isLoading) {
+  if (!isReady || isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-900">
         <div className="text-zinc-600 dark:text-zinc-400">Loading...</div>

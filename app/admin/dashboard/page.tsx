@@ -58,10 +58,10 @@ const AdminDashboard = () => {
       : '');
   const isDeleting = deleteMutation.isPending;
 
-  const handleLogout = () => {
-    authService.clearTokens();
+  const handleLogout = async () => {
+    await authService.logout().catch(() => undefined);
     queryClient.clear();
-    router.push('/admin/login');
+    window.location.replace('/admin/login');
   };
 
   const openArticle = (article: Article) => {

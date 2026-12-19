@@ -11,21 +11,11 @@ import type {
 export const useLogin = () => {
   return useMutation<AuthResponse, Error, LoginCredentials>({
     mutationFn: (credentials) => authService.login(credentials),
-    onSuccess: (response) => {
-      if (response.success && response.accessToken && response.refreshToken) {
-        authService.storeTokens(response.accessToken, response.refreshToken);
-      }
-    },
   });
 }
 
 export const useSignup = () => {
   return useMutation<AuthResponse, Error, RegisterPayload>({
     mutationFn: (payload) => authService.register(payload),
-    onSuccess: (response) => {
-      if (response.success && response.accessToken && response.refreshToken) {
-        authService.storeTokens(response.accessToken, response.refreshToken);
-      }
-    },
   });
 }

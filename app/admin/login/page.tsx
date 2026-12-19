@@ -33,7 +33,7 @@ const AdminLogin = () => {
       });
 
       if (response.success && response.accessToken && response.refreshToken) {
-        router.push('/admin/dashboard');
+        router.replace('/admin/dashboard');
       } else {
         setError(response.message || 'Login failed. Please try again.');
       }

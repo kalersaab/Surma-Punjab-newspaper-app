@@ -72,8 +72,8 @@ export async function POST(request: NextRequest) {
       role: user.role,
     };
 
-    const accessToken = issueAccessToken(authUser);
-    const refreshToken = issueRefreshToken(authUser);
+    const accessToken = await issueAccessToken(authUser);
+    const refreshToken = await issueRefreshToken(authUser);
 
     const response = NextResponse.json<LoginResponse>(
       {
