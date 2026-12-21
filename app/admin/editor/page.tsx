@@ -6,6 +6,7 @@ import { useArticle } from '@/hooks/article/query';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { ApiError } from '@/utils/apiutils';
 import ArticleEditor from '@/components/editor/ArticleEditor';
+import LoadingScreen from '@/components/LoadingScreen';
 import type { Article, ArticleData } from '@/interfaces';
 
 const emptyArticle = (): ArticleData => ({
@@ -42,11 +43,7 @@ const EditorPageContent = () => {
   const articleQuery = useArticle(articleId, { enabled: isReady });
 
   if (!isReady || (articleId && articleQuery.isLoading)) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-900">
-        <div className="text-zinc-600 dark:text-zinc-400">Loading...</div>
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   const loaded = articleQuery.data?.article;
@@ -69,13 +66,7 @@ const EditorPageContent = () => {
 
 const EditorPage = () => {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center text-zinc-500">
-          Loading editor...
-        </div>
-      }
-    >
+    <Suspense fallback={<LoadingScreen message="Loading editor..." />}>
       <EditorPageContent />
     </Suspense>
   );

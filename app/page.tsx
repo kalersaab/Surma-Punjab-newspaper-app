@@ -1,7 +1,8 @@
 import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { listArticles } from '@/lib/articles-store';
-import type { Article } from '@/interfaces';
+import { listAds } from '@/lib/ads-store';
+import type { Ad, Article } from '@/interfaces';
 import SiteHeader from '@/components/public/SiteHeader';
 import SiteFooter from '@/components/public/SiteFooter';
 import ArticleBrowser from '@/components/public/ArticleBrowser';
@@ -37,10 +38,22 @@ const loadPublishedArticles = async (): Promise<{
   }
 };
 
+const loadActiveAds = async (): Promise<Ad[]> => {
+  try {
+    return await listAds({ active: true });
+  } catch (error) {
+    console.error('Failed to load ads:', error);
+    return [];
+  }
+};
+
 const PublishedArticles = async () => {
   await connection();
 
-  const { articles, failed } = await loadPublishedArticles();
+  const [{ articles, failed }, ads] = await Promise.all([
+    loadPublishedArticles(),
+    loadActiveAds(),
+  ]);
 
   if (failed) {
     return (
@@ -52,7 +65,7 @@ const PublishedArticles = async () => {
     );
   }
 
-  return <ArticleBrowser articles={articles} />;
+  return <ArticleBrowser articles={articles} ads={ads} />;
 };
 
 const Home = () => {

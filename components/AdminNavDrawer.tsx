@@ -7,6 +7,7 @@ import {
   Bookmark,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
   Newspaper,
   PlusSquare,
@@ -25,6 +26,7 @@ import {
 const navItems = [
   { label: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
   { label: 'New Article', href: '/admin/editor', icon: PlusSquare },
+  { label: 'Ads', href: '/admin/ads', icon: Megaphone },
   { label: 'Reading List', href: '/admin/reading-list', icon: Bookmark },
   { label: 'Settings', href: '/admin/settings', icon: Settings },
 ];
@@ -51,7 +53,7 @@ const AdminNavDrawer = () => {
         </button>
       </DrawerTrigger>
 
-      <DrawerContent className="w-72 max-w-[85vw]">
+      <DrawerContent className="data-[vaul-drawer-direction=left]:w-80 data-[vaul-drawer-direction=left]:max-w-[90vw]">
         <div className="flex items-center gap-2.5 border-b border-orange-100 bg-orange-50 dark:border-zinc-800 dark:bg-zinc-800 px-5 py-4 shrink-0">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-500 text-white shadow-sm">
             <Newspaper className="h-5 w-5" />

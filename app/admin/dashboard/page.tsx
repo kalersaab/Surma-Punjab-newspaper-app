@@ -10,7 +10,8 @@ import { useDeleteArticle } from '@/hooks/article/mutation';
 import { ApiError } from '@/utils/apiutils';
 import { LogOut, Pencil, Trash2, X, FileText, Plus, Calendar, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import AdminNavDrawer from '@/components/AdminNavDrawer';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import LoadingScreen from '@/components/LoadingScreen';
 import {
   Drawer,
   DrawerClose,
@@ -19,7 +20,6 @@ import {
   DrawerFooter,
   DrawerTitle,
 } from '@/components/ui/drawer';
-import { useRequireAuth } from '@/hooks/useRequireAuth';
 import type { Article } from '@/interfaces';
 
 const formatLabel = (value: string) =>
@@ -35,15 +35,43 @@ const formatDate = (value: string) => {
   });
 };
 
-const AdminDashboard = () => {
+const DashboardHeaderActions = () => {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const isReady = useRequireAuth();
+
+  const handleLogout = async () => {
+    await authService.logout().catch(() => undefined);
+    queryClient.clear();
+    window.location.replace('/admin/login');
+  };
+
+  return (
+    <>
+      <Button
+        onClick={() => router.push('/admin/editor')}
+        className="flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors shadow-sm"
+      >
+        <Plus className="h-4 w-4" />
+        New Article
+      </Button>
+      <Button
+        onClick={handleLogout}
+        className="flex items-center gap-2 px-4 py-2 bg-red-600 dark:bg-red-50 text-white dark:text-zinc-900 rounded-lg hover:bg-red-800 dark:hover:bg-red-200 transition-colors"
+      >
+        <LogOut className="h-4 w-4" />
+        Logout
+      </Button>
+    </>
+  );
+};
+
+const DashboardContent = () => {
+  const router = useRouter();
   const [error, setError] = useState('');
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
-  const articlesQuery = useArticles({ stats: true }, { enabled: isReady });
+  const articlesQuery = useArticles({ stats: true });
 
   const deleteMutation = useDeleteArticle();
 
@@ -57,12 +85,6 @@ const AdminDashboard = () => {
         : 'Failed to load articles'
       : '');
   const isDeleting = deleteMutation.isPending;
-
-  const handleLogout = async () => {
-    await authService.logout().catch(() => undefined);
-    queryClient.clear();
-    window.location.replace('/admin/login');
-  };
 
   const openArticle = (article: Article) => {
     setSelectedArticle(article);
@@ -94,48 +116,17 @@ const AdminDashboard = () => {
     }
   };
 
-  if (!isReady || articlesQuery.isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-900">
-        <div className="text-zinc-600 dark:text-zinc-400">Loading...</div>
-      </div>
-    );
+  if (articlesQuery.isLoading) {
+    return <LoadingScreen fullScreen={false} />;
   }
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-900">
-      <header className="bg-white dark:bg-zinc-800 shadow">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center gap-4">
-          <div className="flex items-center gap-2 min-w-0">
-            <AdminNavDrawer />
-            <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50 truncate">
-              Newspaper Admin Dashboard
-            </h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              onClick={() => router.push('/admin/editor')}
-              className="flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors shadow-sm"
-            >
-              <Plus className="h-4 w-4" />
-              New Article
-            </Button>
-            <Button
-              onClick={handleLogout}
-              className="flex items-center gap-2 px-4 py-2 bg-red-600 dark:bg-red-50 text-white dark:text-zinc-900 rounded-lg hover:bg-red-800 dark:hover:bg-red-200 transition-colors"
-            >
-              <LogOut className="h-4 w-4" />
-              Logout
-            </Button>
-          </div>
+    <>
+      {displayError && (
+        <div className="mb-6 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 px-4 py-3 rounded-lg text-sm">
+          {displayError}
         </div>
-      </header>
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {displayError && (
-          <div className="mb-6 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 px-4 py-3 rounded-lg text-sm">
-            {displayError}
-          </div>
-        )}
+      )}
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="bg-white dark:bg-zinc-800 rounded-lg shadow border-t-4 border-orange-500 p-6">
@@ -254,8 +245,6 @@ const AdminDashboard = () => {
             </div>
           )}
         </section>
-      </main>
-
       <Drawer
         open={isDrawerOpen}
         onOpenChange={setIsDrawerOpen}
@@ -381,7 +370,18 @@ const AdminDashboard = () => {
           )}
         </DrawerContent>
       </Drawer>
-    </div>
+    </>
+  );
+};
+
+const AdminDashboard = () => {
+  return (
+    <AdminPageShell
+      title="Newspaper Admin Dashboard"
+      headerActions={<DashboardHeaderActions />}
+    >
+      <DashboardContent />
+    </AdminPageShell>
   );
 };
 

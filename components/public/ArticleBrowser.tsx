@@ -4,11 +4,13 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Calendar, Newspaper, Search, User, X } from 'lucide-react';
 import { ARTICLE_CATEGORIES } from '@/lib/categories';
-import type { Article } from '@/interfaces';
+import type { Ad, Article } from '@/interfaces';
 import ArticleCoverImage from '@/components/public/ArticleCoverImage';
+import AdRail from '@/components/public/AdRail';
 
 interface ArticleBrowserProps {
   articles: Article[];
+  ads?: Ad[];
 }
 
 const formatLabel = (value: string) =>
@@ -41,7 +43,7 @@ const getExcerpt = (article: Article, maxLength = 180) => {
 const getArticleHref = (article: Article) =>
   `/articles/${article.slug || article.id}`;
 
-const ArticleBrowser = ({ articles }: ArticleBrowserProps) => {
+const ArticleBrowser = ({ articles, ads = [] }: ArticleBrowserProps) => {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [search, setSearch] = useState('');
 
@@ -109,13 +111,34 @@ const ArticleBrowser = ({ articles }: ArticleBrowserProps) => {
     );
   }
 
+  const leftAds = ads.filter((ad) => ad.position === 'left');
+  const rightAds = ads.filter((ad) => ad.position === 'right');
+  const hasAds = leftAds.length > 0 || rightAds.length > 0;
+  const gridClassName =
+    leftAds.length > 0 && rightAds.length > 0
+      ? 'grid gap-6 xl:grid-cols-[300px_minmax(0,1fr)_300px]'
+      : leftAds.length > 0
+        ? 'grid gap-6 xl:grid-cols-[300px_minmax(0,1fr)]'
+        : rightAds.length > 0
+          ? 'grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]'
+          : '';
+
   return (
     <section
       id="latest"
-      className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12"
+      className={` px-4 py-8 sm:px-6 sm:py-12 ${
+        hasAds ? 'max-w-[1500px]' : 'max-w-6xl'
+      }`}
     >
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+      <div className={gridClassName}>
+        {leftAds.length > 0 && (
+          <div className="hidden xl:block">
+            <AdRail ads={leftAds} position="left" />
+          </div>
+        )}
+
+        <div className="flex min-w-0 flex-col gap-6">
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <p className="text-sm font-semibold uppercase tracking-widest text-orange-600 dark:text-orange-400">
               Newsroom
@@ -320,7 +343,21 @@ const ArticleBrowser = ({ articles }: ArticleBrowserProps) => {
             )}
           </>
         )}
+        </div>
+
+        {rightAds.length > 0 && (
+          <div className="hidden xl:block">
+            <AdRail ads={rightAds} position="right" />
+          </div>
+        )}
       </div>
+
+      {hasAds && (
+        <div className="mt-8 grid gap-6 sm:grid-cols-2 xl:hidden">
+          {leftAds.length > 0 && <AdRail ads={leftAds} position="left" />}
+          {rightAds.length > 0 && <AdRail ads={rightAds} position="right" />}
+        </div>
+      )}
     </section>
   );
 };

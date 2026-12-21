@@ -1,0 +1,19 @@
+enum AdPosition {
+  left
+  right
+}
+
+model Ad {
+  id        String     @id @default(cuid())
+  title     String
+  image     String     @default("")
+  url       String     @default("")
+  position  AdPosition @default(left)
+  active    Boolean    @default(true)
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+
+  @@index([position])
+  @@index([active])
+  @@map("ads")
+}
