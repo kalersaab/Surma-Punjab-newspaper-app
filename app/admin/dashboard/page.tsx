@@ -377,7 +377,7 @@ const DashboardContent = () => {
 const AdminDashboard = () => {
   return (
     <AdminPageShell
-      title="Newspaper Admin Dashboard"
+      title="Surma Punjab Admin Dashboard"
       headerActions={<DashboardHeaderActions />}
     >
       <DashboardContent />

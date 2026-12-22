@@ -1,5 +1,7 @@
+import Image from 'next/image';
 import Link from 'next/link';
-import { Newspaper, Shield } from 'lucide-react';
+import { Shield } from 'lucide-react';
+import icon from '@/app/icon.png';
 
 const SiteHeader = () => {
   return (
@@ -9,10 +11,14 @@ const SiteHeader = () => {
           href="/"
           className="flex items-center gap-2.5 text-zinc-900 dark:text-zinc-50"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-500 text-white shadow-sm">
-            <Newspaper className="h-5 w-5" />
+          <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full shadow-sm">
+            <Image
+              src={icon}
+              alt="Surma Punjab"
+              className="h-full w-full object-contain"
+            />
           </span>
-          <span className="text-lg font-bold tracking-tight">Newspaper</span>
+          <span className="text-lg font-bold tracking-tight">Surma Punjab</span>
         </Link>
 
         <nav className="flex items-center gap-1 text-sm font-medium sm:gap-2">

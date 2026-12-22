@@ -60,7 +60,7 @@ const AdminNavDrawer = () => {
           </div>
           <div className="min-w-0">
             <DrawerTitle className="text-base font-bold text-orange-600 dark:text-orange-400">
-              Newspaper Admin
+              Surma Punjab Admin
             </DrawerTitle>
             <DrawerDescription className="text-xs text-orange-600 dark:text-orange-400">
               Manage your publication
