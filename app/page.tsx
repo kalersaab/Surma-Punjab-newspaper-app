@@ -1,58 +1,56 @@
 import { Suspense } from 'react';
 import { connection } from 'next/server';
-import { listArticles } from '@/lib/articles-store';
-import { listAds } from '@/lib/ads-store';
-import type { Ad, Article } from '@/interfaces';
+import {
+  loadActiveAdsByPlacement,
+  loadPublicArticles,
+} from '@/lib/public-data';
 import SiteHeader from '@/components/public/SiteHeader';
 import SiteFooter from '@/components/public/SiteFooter';
 import ArticleBrowser from '@/components/public/ArticleBrowser';
 
 const FeedSkeleton = () => {
   return (
-    <div className="mx-auto max-w-6xl animate-pulse px-4 py-12 sm:px-6">
-      <div className="h-4 w-24 rounded bg-zinc-200 dark:bg-zinc-800" />
-      <div className="mt-3 h-10 w-64 rounded bg-zinc-200 dark:bg-zinc-800" />
-      <div className="mt-8 grid overflow-hidden rounded-2xl border border-zinc-200 bg-white md:grid-cols-2 dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="h-64 bg-zinc-200 md:h-96 dark:bg-zinc-800" />
-        <div className="space-y-4 p-8">
-          <div className="h-5 w-24 rounded bg-zinc-200 dark:bg-zinc-800" />
-          <div className="h-8 w-4/5 rounded bg-zinc-200 dark:bg-zinc-800" />
-          <div className="h-4 w-full rounded bg-zinc-200 dark:bg-zinc-800" />
-          <div className="h-4 w-2/3 rounded bg-zinc-200 dark:bg-zinc-800" />
+    <div className="mx-auto max-w-6xl animate-pulse px-4 py-10 sm:px-6 space-y-8">
+      <div className="space-y-3 border-b border-zinc-200 pb-6 dark:border-zinc-800">
+        <div className="h-3 w-24 rounded bg-zinc-200 dark:bg-zinc-800" />
+        <div className="h-9 w-64 rounded bg-zinc-200 dark:bg-zinc-800" />
+      </div>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <div className="lg:col-span-8 space-y-6">
+          <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="h-80 bg-zinc-200 dark:bg-zinc-800" />
+            <div className="space-y-4 p-8">
+              <div className="h-4 w-28 rounded bg-zinc-200 dark:bg-zinc-800" />
+              <div className="h-8 w-4/5 rounded bg-zinc-200 dark:bg-zinc-800" />
+              <div className="h-4 w-full rounded bg-zinc-200 dark:bg-zinc-800" />
+            </div>
+          </div>
+        </div>
+        <div className="lg:col-span-4 space-y-6">
+          <div className="h-72 rounded-2xl bg-zinc-200 dark:bg-zinc-800" />
+          <div className="h-56 rounded-2xl bg-zinc-200 dark:bg-zinc-800" />
         </div>
       </div>
     </div>
   );
 };
 
-const loadPublishedArticles = async (): Promise<{
-  articles: Article[];
-  failed: boolean;
-}> => {
-  try {
-    const articles = await listArticles({ status: 'published' });
-    return { articles, failed: false };
-  } catch (error) {
-    console.error('Failed to load published articles:', error);
-    return { articles: [], failed: true };
-  }
-};
-
-const loadActiveAds = async (): Promise<Ad[]> => {
-  try {
-    return await listAds({ active: true });
-  } catch (error) {
-    console.error('Failed to load ads:', error);
-    return [];
-  }
-};
-
-const PublishedArticles = async () => {
+const PublishedFeed = async ({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string | string[] }>;
+}) => {
   await connection();
 
+  const resolvedParams = await searchParams;
+  const rawCategory = Array.isArray(resolvedParams.category)
+    ? resolvedParams.category[0]
+    : resolvedParams.category;
+  const initialCategory = rawCategory?.trim() || 'all';
+
   const [{ articles, failed }, ads] = await Promise.all([
-    loadPublishedArticles(),
-    loadActiveAds(),
+    loadPublicArticles(),
+    loadActiveAdsByPlacement(),
   ]);
 
   if (failed) {
@@ -65,16 +63,27 @@ const PublishedArticles = async () => {
     );
   }
 
-  return <ArticleBrowser articles={articles} ads={ads} />;
+  return (
+    <ArticleBrowser
+      key={initialCategory}
+      articles={articles}
+      ads={ads}
+      initialCategory={initialCategory}
+    />
+  );
 };
 
-const Home = () => {
+const Home = ({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string | string[] }>;
+}) => {
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50 dark:bg-zinc-950">
+    <div className="flex min-h-screen flex-col bg-[#faf9f6] dark:bg-zinc-950">
       <SiteHeader />
       <main className="flex-1">
         <Suspense fallback={<FeedSkeleton />}>
-          <PublishedArticles />
+          <PublishedFeed searchParams={searchParams} />
         </Suspense>
       </main>
       <SiteFooter />
