@@ -2,6 +2,7 @@
 
 import AdminNavDrawer from '@/components/AdminNavDrawer';
 import { Button } from '@/components/ui/button';
+import { ArrowLeft } from 'lucide-react';
 
 interface ArticleEditorHeaderProps {
   title: string;
@@ -29,13 +30,15 @@ const ArticleEditorHeader = ({
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2">
             <AdminNavDrawer />
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               onClick={onBack}
               className="px-3 py-2 text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-400 transition-colors"
             >
-              ← Back
-            </button>
+              
+              <ArrowLeft className="h-5 w-5" />
+              Back
+            </Button>
             <h1 className="text-2xl font-bold text-orange-600 dark:text-orange-400">
               {title}
             </h1>

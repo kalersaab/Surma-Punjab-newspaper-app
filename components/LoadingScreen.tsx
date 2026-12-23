@@ -1,3 +1,4 @@
+import CircuitBoardLoader from '@/components/CircuitBoardLoader';
 import { cn } from '@/lib/utils';
 
 interface LoadingScreenProps {
@@ -21,7 +22,8 @@ const LoadingScreen = ({
         className
       )}
     >
-      <div className="text-zinc-600 dark:text-zinc-400">{message}</div>
+      <CircuitBoardLoader className="w-full max-w-md px-4" />
+      <span className="sr-only">{message}</span>
     </div>
   );
 };

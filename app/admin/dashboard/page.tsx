@@ -11,6 +11,7 @@ import { ApiError } from '@/utils/apiutils';
 import { LogOut, Pencil, Trash2, X, FileText, Plus, Calendar, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import ConfirmDialog from '@/components/ConfirmDialog';
 import LoadingScreen from '@/components/LoadingScreen';
 import {
   Drawer,
@@ -69,6 +70,7 @@ const DashboardContent = () => {
   const router = useRouter();
   const [error, setError] = useState('');
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
+  const [articleToDelete, setArticleToDelete] = useState<Article | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   const articlesQuery = useArticles({ stats: true });
@@ -95,24 +97,25 @@ const DashboardContent = () => {
     router.push(`/admin/editor?id=${article.id}`);
   };
 
-  const handleDelete = async (article: Article) => {
-    if (
-      !window.confirm(
-        `Delete "${article.title || 'this article'}"? This cannot be undone.`
-      )
-    ) {
-      return;
-    }
+  const handleDelete = (article: Article) => {
+    setError('');
+    setArticleToDelete(article);
+  };
+
+  const confirmDelete = async () => {
+    if (!articleToDelete) return;
 
     setError('');
     try {
-      await deleteMutation.mutateAsync(article.id);
+      await deleteMutation.mutateAsync(articleToDelete.id);
       setIsDrawerOpen(false);
       setSelectedArticle(null);
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : 'Failed to delete article'
       );
+    } finally {
+      setArticleToDelete(null);
     }
   };
 
@@ -370,6 +373,25 @@ const DashboardContent = () => {
           )}
         </DrawerContent>
       </Drawer>
+
+      <ConfirmDialog
+        open={articleToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setArticleToDelete(null);
+        }}
+        title="Delete article?"
+        description={
+          <>
+            Delete &ldquo;{articleToDelete?.title || 'this article'}&rdquo;? This
+            cannot be undone.
+          </>
+        }
+        confirmLabel="Delete"
+        pendingLabel="Deleting..."
+        isPending={isDeleting}
+        destructive
+        onConfirm={confirmDelete}
+      />
     </>
   );
 };

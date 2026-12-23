@@ -312,3 +312,77 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+.circuit-loader-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  width: 100%;
+}
+
+.circuit-loader {
+  width: 100%;
+}
+
+.circuit-loader-trace-bg {
+  stroke: #333;
+  stroke-width: 1.8;
+  fill: none;
+}
+
+.circuit-loader-trace-flow {
+  stroke-width: 1.8;
+  fill: none;
+  stroke-dasharray: 40 400;
+  stroke-dashoffset: 438;
+  filter: drop-shadow(0 0 6px currentColor);
+  animation: circuit-loader-flow 3s cubic-bezier(0.5, 0, 0.9, 1) infinite;
+}
+
+.circuit-loader-yellow {
+  stroke: #ffea00;
+  color: #ffea00;
+}
+
+.circuit-loader-blue {
+  stroke: #00ccff;
+  color: #00ccff;
+}
+
+.circuit-loader-green {
+  stroke: #00ff15;
+  color: #00ff15;
+}
+
+.circuit-loader-purple {
+  stroke: #9900ff;
+  color: #9900ff;
+}
+
+.circuit-loader-red {
+  stroke: #ff3300;
+  color: #ff3300;
+}
+
+@keyframes circuit-loader-flow {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.circuit-loader-chip-body {
+  rx: 20;
+  ry: 20;
+}
+
+.circuit-loader-chip-text {
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+.circuit-loader-chip-pin {
+  stroke: #444;
+  stroke-width: 0.5;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6));
+}

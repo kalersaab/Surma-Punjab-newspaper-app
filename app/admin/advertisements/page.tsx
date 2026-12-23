@@ -28,6 +28,8 @@ import {
 } from '@/lib/advertisements';
 import { ApiError } from '@/utils/apiutils';
 import AdminNavDrawer from '@/components/AdminNavDrawer';
+import ConfirmDialog from '@/components/ConfirmDialog';
+import LoadingScreen from '@/components/LoadingScreen';
 import { Button } from '@/components/ui/button';
 import type {
   AdPlacement,
@@ -77,6 +79,7 @@ const AdvertisementsPage = () => {
   );
   const [search, setSearch] = useState('');
   const [error, setError] = useState('');
+  const [adToDelete, setAdToDelete] = useState<Advertisement | null>(null);
 
   const adsQuery = useAdvertisements(
     {
@@ -129,33 +132,30 @@ const AdvertisementsPage = () => {
     }
   };
 
-  const handleDelete = async (ad: Advertisement) => {
-    if (
-      !window.confirm(
-        `Delete "${ad.title || 'this advertisement'}"? This cannot be undone.`
-      )
-    ) {
-      return;
-    }
+  const handleDelete = (ad: Advertisement) => {
+    setError('');
+    setAdToDelete(ad);
+  };
+
+  const confirmDelete = async () => {
+    if (!adToDelete) return;
 
     setError('');
     try {
-      await deleteMutation.mutateAsync(ad.id);
+      await deleteMutation.mutateAsync(adToDelete.id);
     } catch (err) {
       setError(
         err instanceof ApiError
           ? err.message
           : 'Failed to delete advertisement'
       );
+    } finally {
+      setAdToDelete(null);
     }
   };
 
   if (!isReady || adsQuery.isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-900">
-        <div className="text-zinc-600 dark:text-zinc-400">Loading...</div>
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   return (
@@ -422,6 +422,25 @@ const AdvertisementsPage = () => {
           )}
         </section>
       </main>
+
+      <ConfirmDialog
+        open={adToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setAdToDelete(null);
+        }}
+        title="Delete advertisement?"
+        description={
+          <>
+            Delete &ldquo;{adToDelete?.title || 'this advertisement'}&rdquo;? This
+            cannot be undone.
+          </>
+        }
+        confirmLabel="Delete"
+        pendingLabel="Deleting..."
+        isPending={deleteMutation.isPending}
+        destructive
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 };

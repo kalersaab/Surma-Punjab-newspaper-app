@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { ARTICLE_CATEGORIES } from '@/lib/categories';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import DatePicker from '@/components/ui/date-picker';
 import type { ArticleData } from '@/interfaces';
 
 const MAX_COVER_SIZE = 5 * 1024 * 1024;
@@ -128,11 +129,11 @@ const ArticleMetadataForm = ({
 
         <div>
           <Label htmlFor="article-publish-date">Publish Date</Label>
-          <Input
+          <DatePicker
             id="article-publish-date"
-            type="date"
             value={article.publishDate}
-            onChange={(e) => onChange('publishDate', e.target.value)}
+            onChange={(value) => onChange('publishDate', value)}
+            placeholder="Select publish date"
           />
         </div>
       </div>

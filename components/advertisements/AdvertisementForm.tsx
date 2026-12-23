@@ -9,6 +9,7 @@ import {
 } from '@/lib/advertisements';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import DatePicker from '@/components/ui/date-picker';
 import type { AdvertisementFormData, AdPlacement, AdStatus } from '@/interfaces';
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -182,23 +183,23 @@ const AdvertisementForm = ({
 
         <div>
           <Label htmlFor="ad-start-date">Start Date</Label>
-          <Input
+          <DatePicker
             id="ad-start-date"
-            type="date"
-            disabled={disabled}
             value={values.startDate}
-            onChange={(e) => onChange('startDate', e.target.value)}
+            onChange={(value) => onChange('startDate', value)}
+            disabled={disabled}
+            placeholder="Select start date"
           />
         </div>
 
         <div>
           <Label htmlFor="ad-end-date">End Date</Label>
-          <Input
+          <DatePicker
             id="ad-end-date"
-            type="date"
-            disabled={disabled}
             value={values.endDate}
-            onChange={(e) => onChange('endDate', e.target.value)}
+            onChange={(value) => onChange('endDate', value)}
+            disabled={disabled}
+            placeholder="Select end date"
           />
         </div>
       </div>

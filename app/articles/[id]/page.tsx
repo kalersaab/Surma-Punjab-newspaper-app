@@ -22,29 +22,7 @@ import { AdBanner, AdHousePlaceholder } from '@/components/public/AdBanner';
 import { AdPopup } from '@/components/public/AdPopup';
 import { ReadingProgressBar } from '@/components/public/ReadingProgressBar';
 import { ShareArticleButton } from '@/components/public/ShareArticleButton';
-
-const ArticleSkeleton = () => (
-  <div className="mx-auto max-w-6xl animate-pulse px-4 py-10 sm:px-6">
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-      <div className="lg:col-span-8 space-y-5">
-        <div className="h-4 w-32 rounded bg-zinc-200 dark:bg-zinc-800" />
-        <div className="h-5 w-24 rounded bg-zinc-200 dark:bg-zinc-800" />
-        <div className="h-12 w-4/5 rounded bg-zinc-200 dark:bg-zinc-800" />
-        <div className="h-5 w-2/3 rounded bg-zinc-200 dark:bg-zinc-800" />
-        <div className="h-80 w-full rounded-2xl bg-zinc-200 dark:bg-zinc-800" />
-        <div className="space-y-3 pt-4">
-          <div className="h-4 w-full rounded bg-zinc-200 dark:bg-zinc-800" />
-          <div className="h-4 w-full rounded bg-zinc-200 dark:bg-zinc-800" />
-          <div className="h-4 w-3/4 rounded bg-zinc-200 dark:bg-zinc-800" />
-        </div>
-      </div>
-      <div className="lg:col-span-4 space-y-6">
-        <div className="h-64 rounded-2xl bg-zinc-200 dark:bg-zinc-800" />
-        <div className="h-72 rounded-2xl bg-zinc-200 dark:bg-zinc-800" />
-      </div>
-    </div>
-  </div>
-);
+import LoadingScreen from '@/components/LoadingScreen';
 
 const ArticleContent = async ({
   params,
@@ -316,7 +294,11 @@ const ArticlePage = ({
       <ReadingProgressBar />
       <SiteHeader />
       <main className="flex-1">
-        <Suspense fallback={<ArticleSkeleton />}>
+        <Suspense
+          fallback={
+            <LoadingScreen fullScreen={false} message="Loading article..." />
+          }
+        >
           <ArticleContent params={params} />
         </Suspense>
       </main>
