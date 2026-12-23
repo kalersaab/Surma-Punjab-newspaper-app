@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Calendar,
   ExternalLink,
@@ -16,10 +17,8 @@ import {
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { useAdvertisements } from '@/hooks/advertisement/query';
 import {
-  useCreateAdvertisement,
   useDeleteAdvertisement,
   usePatchAdvertisement,
-  useUpdateAdvertisement,
 } from '@/hooks/advertisement/mutation';
 import {
   AD_PLACEMENTS,
@@ -29,50 +28,12 @@ import {
 } from '@/lib/advertisements';
 import { ApiError } from '@/utils/apiutils';
 import AdminNavDrawer from '@/components/AdminNavDrawer';
-import AdvertisementForm from '@/components/advertisements/AdvertisementForm';
 import { Button } from '@/components/ui/button';
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerTitle,
-} from '@/components/ui/drawer';
 import type {
   AdPlacement,
   AdStatus,
   Advertisement,
-  AdvertisementFormData,
 } from '@/interfaces';
-
-const FORM_ID = 'advertisement-form';
-
-const EMPTY_FORM: AdvertisementFormData = {
-  title: '',
-  advertiser: '',
-  description: '',
-  imageUrl: '',
-  targetUrl: '',
-  placement: 'sidebar',
-  status: 'draft',
-  priority: 0,
-  startDate: '',
-  endDate: '',
-};
-
-const toFormData = (ad: Advertisement): AdvertisementFormData => ({
-  title: ad.title,
-  advertiser: ad.advertiser,
-  description: ad.description,
-  imageUrl: ad.imageUrl,
-  targetUrl: ad.targetUrl,
-  placement: ad.placement,
-  status: ad.status,
-  priority: ad.priority,
-  startDate: ad.startDate ?? '',
-  endDate: ad.endDate ?? '',
-});
 
 const formatDate = (value: string | null) => {
   if (!value) return null;
@@ -108,6 +69,7 @@ const selectFilterClasses =
   'h-10 rounded-lg border border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-900 px-3 text-sm text-zinc-900 dark:text-zinc-100 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-orange-500';
 
 const AdvertisementsPage = () => {
+  const router = useRouter();
   const isReady = useRequireAuth();
   const [statusFilter, setStatusFilter] = useState<'all' | AdStatus>('all');
   const [placementFilter, setPlacementFilter] = useState<'all' | AdPlacement>(
@@ -115,11 +77,6 @@ const AdvertisementsPage = () => {
   );
   const [search, setSearch] = useState('');
   const [error, setError] = useState('');
-  const [formError, setFormError] = useState('');
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [editingAd, setEditingAd] = useState<Advertisement | null>(null);
-  const [formValues, setFormValues] =
-    useState<AdvertisementFormData>(EMPTY_FORM);
 
   const adsQuery = useAdvertisements(
     {
@@ -131,16 +88,13 @@ const AdvertisementsPage = () => {
     { enabled: isReady }
   );
 
-  const createMutation = useCreateAdvertisement();
-  const updateMutation = useUpdateAdvertisement();
   const patchMutation = usePatchAdvertisement();
   const deleteMutation = useDeleteAdvertisement();
 
   const advertisements = adsQuery.data?.advertisements ?? [];
   const stats = adsQuery.data?.stats ?? null;
-  const isSaving = createMutation.isPending || updateMutation.isPending;
   const isMutating =
-    isSaving || patchMutation.isPending || deleteMutation.isPending;
+    patchMutation.isPending || deleteMutation.isPending;
 
   const displayError =
     error ||
@@ -151,64 +105,11 @@ const AdvertisementsPage = () => {
       : '');
 
   const openCreate = () => {
-    setEditingAd(null);
-    setFormValues(EMPTY_FORM);
-    setFormError('');
-    setIsDrawerOpen(true);
+    router.push('/admin/advertisements/new');
   };
 
   const openEdit = (ad: Advertisement) => {
-    setEditingAd(ad);
-    setFormValues(toFormData(ad));
-    setFormError('');
-    setIsDrawerOpen(true);
-  };
-
-  const handleFieldChange = <K extends keyof AdvertisementFormData>(
-    field: K,
-    value: AdvertisementFormData[K]
-  ) => {
-    setFormError('');
-    setFormValues((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setFormError('');
-
-    if (!formValues.title.trim()) {
-      setFormError('Title is required.');
-      return;
-    }
-
-    if (
-      formValues.startDate &&
-      formValues.endDate &&
-      formValues.endDate < formValues.startDate
-    ) {
-      setFormError('End date cannot be earlier than start date.');
-      return;
-    }
-
-    try {
-      if (editingAd) {
-        await updateMutation.mutateAsync({
-          id: editingAd.id,
-          data: formValues,
-        });
-      } else {
-        await createMutation.mutateAsync(formValues);
-      }
-      setIsDrawerOpen(false);
-      setEditingAd(null);
-      setFormValues(EMPTY_FORM);
-    } catch (err) {
-      setFormError(
-        err instanceof ApiError
-          ? err.message
-          : 'Failed to save advertisement'
-      );
-    }
+    router.push(`/admin/advertisements/${ad.id}/edit`);
   };
 
   const handleToggleStatus = async (ad: Advertisement) => {
@@ -240,10 +141,6 @@ const AdvertisementsPage = () => {
     setError('');
     try {
       await deleteMutation.mutateAsync(ad.id);
-      if (editingAd?.id === ad.id) {
-        setIsDrawerOpen(false);
-        setEditingAd(null);
-      }
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -525,76 +422,6 @@ const AdvertisementsPage = () => {
           )}
         </section>
       </main>
-
-      <Drawer
-        open={isDrawerOpen}
-        onOpenChange={setIsDrawerOpen}
-        direction="right"
-      >
-        <DrawerContent>
-          <div className="flex items-center justify-between border-b border-orange-100 dark:border-zinc-800 px-6 py-4 shrink-0">
-            <div>
-              <DrawerTitle className="text-base font-semibold text-zinc-900 dark:text-zinc-50">
-                {editingAd ? 'Edit Advertisement' : 'New Advertisement'}
-              </DrawerTitle>
-              <DrawerDescription className="text-xs text-zinc-500 dark:text-zinc-400">
-                {editingAd
-                  ? 'Update campaign details, schedule, or creative.'
-                  : 'Fill in the details to create a new advertisement.'}
-              </DrawerDescription>
-            </div>
-            <DrawerClose asChild>
-              <button
-                type="button"
-                aria-label="Close advertisement form"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-orange-600 dark:text-orange-400 hover:bg-orange-100 dark:hover:bg-zinc-800 transition-colors"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </DrawerClose>
-          </div>
-
-          <div className="flex-1 overflow-y-auto px-6 py-5">
-            {formError && (
-              <div className="mb-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 px-4 py-3 rounded-lg text-sm">
-                {formError}
-              </div>
-            )}
-            <AdvertisementForm
-              formId={FORM_ID}
-              values={formValues}
-              onChange={handleFieldChange}
-              disabled={isSaving}
-              onSubmit={handleSubmit}
-            />
-          </div>
-
-          <DrawerFooter className="border-t border-orange-100 dark:border-zinc-800 flex-row items-center justify-between gap-3 shrink-0">
-            <Button
-              type="submit"
-              form={FORM_ID}
-              disabled={isSaving}
-              className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors shadow-sm disabled:opacity-50"
-            >
-              {isSaving
-                ? 'Saving...'
-                : editingAd
-                  ? 'Save Changes'
-                  : 'Create Advertisement'}
-            </Button>
-            <DrawerClose asChild>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={isSaving}
-                className="px-4 py-2 rounded-lg"
-              >
-                Cancel
-              </Button>
-            </DrawerClose>
-          </DrawerFooter>
-        </DrawerContent>
-      </Drawer>
     </div>
   );
 };

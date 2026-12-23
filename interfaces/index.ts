@@ -104,54 +104,6 @@ export interface MeResponse {
   message?: string;
 }
 
-export type AdPosition = 'left' | 'right';
-
-export interface Ad {
-  id: string;
-  title: string;
-  image: string;
-  url: string;
-  position: AdPosition;
-  active: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface AdFormData {
-  title: string;
-  image: string;
-  url: string;
-  position: AdPosition;
-  active: boolean;
-}
-
-export interface AdListQuery {
-  position?: AdPosition;
-  active?: boolean;
-}
-
-export interface AdListResponse {
-  success: boolean;
-  ads: Ad[];
-  message?: string;
-}
-
-export interface AdResponse {
-  success: boolean;
-  ad?: Ad;
-  message?: string;
-}
-
-export interface DeleteAdResponse {
-  success: boolean;
-  message?: string;
-}
-
-export interface UpdateAdPayload {
-  id: string;
-  data: AdFormData;
-}
-
 export interface PublicationSettings {
   siteName: string;
   tagline: string;

@@ -26,7 +26,6 @@ import {
 const navItems = [
   { label: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
   { label: 'New Article', href: '/admin/editor', icon: PlusSquare },
-  { label: 'Ads', href: '/admin/ads', icon: Megaphone },
   { label: 'Advertisements', href: '/admin/advertisements', icon: Megaphone },
   { label: 'Reading List', href: '/admin/reading-list', icon: Bookmark },
   { label: 'Settings', href: '/admin/settings', icon: Settings },
