@@ -157,3 +157,83 @@ export interface PublicationSettings {
   tagline: string;
   defaultAuthor: string;
 }
+
+export type AdPlacement =
+  | 'header_banner'
+  | 'sidebar'
+  | 'in_article'
+  | 'footer_banner'
+  | 'popup';
+
+export type AdStatus = 'draft' | 'active' | 'paused';
+
+export interface Advertisement {
+  id: string;
+  title: string;
+  advertiser: string;
+  description: string;
+  imageUrl: string;
+  targetUrl: string;
+  placement: AdPlacement;
+  status: AdStatus;
+  priority: number;
+  startDate: string | null;
+  endDate: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdvertisementFormData {
+  title: string;
+  advertiser: string;
+  description: string;
+  imageUrl: string;
+  targetUrl: string;
+  placement: AdPlacement;
+  status: AdStatus;
+  priority: number;
+  startDate: string;
+  endDate: string;
+}
+
+export interface AdvertisementStats {
+  total: number;
+  active: number;
+  draft: number;
+  paused: number;
+}
+
+export interface AdvertisementListQuery {
+  status?: AdStatus;
+  placement?: AdPlacement;
+  search?: string;
+  stats?: boolean;
+}
+
+export interface AdvertisementListResponse {
+  success: boolean;
+  advertisements: Advertisement[];
+  stats?: AdvertisementStats;
+  message?: string;
+}
+
+export interface AdvertisementResponse {
+  success: boolean;
+  advertisement?: Advertisement;
+  message?: string;
+}
+
+export interface DeleteAdvertisementResponse {
+  success: boolean;
+  message?: string;
+}
+
+export interface UpdateAdvertisementPayload {
+  id: string;
+  data: AdvertisementFormData;
+}
+
+export interface PatchAdvertisementPayload {
+  id: string;
+  data: Partial<AdvertisementFormData>;
+}

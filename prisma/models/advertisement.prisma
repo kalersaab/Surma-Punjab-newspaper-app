@@ -1,0 +1,33 @@
+enum AdStatus {
+  draft
+  active
+  paused
+}
+
+enum AdPlacement {
+  header_banner
+  sidebar
+  in_article
+  footer_banner
+  popup
+}
+
+model Advertisement {
+  id          String      @id @default(cuid())
+  title       String
+  advertiser  String      @default("")
+  description String      @default("")
+  imageUrl    String      @default("") @map("image_url")
+  targetUrl   String      @default("") @map("target_url")
+  placement   AdPlacement @default(sidebar)
+  status      AdStatus    @default(draft)
+  priority    Int         @default(0)
+  startDate   DateTime?   @map("start_date")
+  endDate     DateTime?   @map("end_date")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([placement])
+  @@map("advertisements")
+}
